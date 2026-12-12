@@ -1,0 +1,777 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>NEON XOX | Havalı Tic-Tac-Toe</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            background: radial-gradient(circle at top, #17153b 0%, #070913 100%);
+            color: #f8fafc;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            overflow-x: hidden;
+        }
+
+        .app {
+            width: 100%;
+            max-width: 440px;
+            position: relative;
+            z-index: 2;
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+
+        .logo h1 {
+            font-size: 1.85rem;
+            font-weight: 800;
+            letter-spacing: 1px;
+            background: linear-gradient(90deg, #38bdf8, #f472b6, #facc15);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .logo p {
+            font-size: 0.78rem;
+            color: #94a3b8;
+        }
+
+        .sound-btn {
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            color: #f8fafc;
+            width: 42px;
+            height: 42px;
+            border-radius: 12px;
+            font-size: 1.2rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background 0.2s;
+        }
+
+        .sound-btn:hover {
+            background: rgba(255, 255, 255, 0.16);
+        }
+
+        /* Kontrol Paneli */
+        .controls-card {
+            background: rgba(30, 41, 59, 0.6);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 16px;
+            padding: 12px;
+            margin-bottom: 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .segmented {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            background: rgba(15, 23, 42, 0.7);
+            padding: 5px;
+            border-radius: 12px;
+        }
+
+        .seg-btn {
+            border: none;
+            background: transparent;
+            color: #94a3b8;
+            padding: 9px 10px;
+            border-radius: 9px;
+            font-size: 0.85rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .seg-btn.active {
+            background: linear-gradient(135deg, #0284c7, #4f46e5);
+            color: #fff;
+            box-shadow: 0 4px 12px rgba(56, 189, 248, 0.25);
+        }
+
+        .seg-btn.hard.active {
+            background: linear-gradient(135deg, #e11d48, #9333ea);
+            box-shadow: 0 4px 12px rgba(225, 29, 72, 0.3);
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        /* Skor Tablosu */
+        .scoreboard {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 14px;
+        }
+
+        .score-box {
+            background: rgba(30, 41, 59, 0.65);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 14px;
+            padding: 10px 8px;
+            text-align: center;
+            transition: transform 0.2s, border-color 0.2s;
+        }
+
+        .score-box.x-box { border-bottom: 3px solid #38bdf8; }
+        .score-box.d-box { border-bottom: 3px solid #94a3b8; }
+        .score-box.o-box { border-bottom: 3px solid #f472b6; }
+
+        .score-label {
+            font-size: 0.74rem;
+            color: #94a3b8;
+            font-weight: 600;
+            margin-bottom: 3px;
+        }
+
+        .score-val {
+            font-size: 1.45rem;
+            font-weight: 800;
+        }
+
+        /* Durum / Kazandın Banner */
+        .status-banner {
+            text-align: center;
+            padding: 12px 16px;
+            border-radius: 14px;
+            background: rgba(15, 23, 42, 0.85);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            margin-bottom: 16px;
+            font-size: 1.05rem;
+            font-weight: 700;
+            min-height: 48px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.25s;
+        }
+
+        .status-banner.win {
+            background: linear-gradient(135deg, rgba(16, 185, 129, 0.25), rgba(56, 189, 248, 0.25));
+            border-color: #34d399;
+            color: #6ee7b7;
+            font-size: 1.25rem;
+            transform: scale(1.03);
+            box-shadow: 0 0 24px rgba(52, 211, 153, 0.25);
+        }
+
+        .status-banner.lose {
+            background: rgba(244, 63, 94, 0.2);
+            border-color: #fb7185;
+            color: #fda4af;
+            font-size: 1.2rem;
+        }
+
+        .status-banner.draw {
+            background: rgba(250, 204, 21, 0.16);
+            border-color: #facc15;
+            color: #fde047;
+        }
+
+        /* Oyun Tahtası */
+        .board-wrapper {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 1 / 1;
+            background: rgba(15, 23, 42, 0.8);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            border-radius: 22px;
+            padding: 14px;
+            box-shadow: 0 20px 45px rgba(0, 0, 0, 0.5);
+            margin-bottom: 16px;
+        }
+
+        .board {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            grid-template-rows: repeat(3, 1fr);
+            gap: 12px;
+            width: 100%;
+            height: 100%;
+        }
+
+        .cell {
+            background: rgba(30, 41, 59, 0.72);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 3.4rem;
+            font-weight: 900;
+            cursor: pointer;
+            transition: transform 0.15s, background 0.2s, border-color 0.2s;
+        }
+
+        .cell:hover:not(.taken) {
+            background: rgba(51, 65, 85, 0.85);
+            border-color: rgba(56, 189, 248, 0.45);
+            transform: scale(0.98);
+        }
+
+        .cell.taken {
+            cursor: default;
+        }
+
+        .cell.x-mark {
+            color: #38bdf8;
+            text-shadow: 0 0 18px rgba(56, 189, 248, 0.75);
+            animation: popIn 0.22s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .cell.o-mark {
+            color: #f472b6;
+            text-shadow: 0 0 18px rgba(244, 114, 182, 0.75);
+            animation: popIn 0.22s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .cell.win-cell {
+            background: rgba(250, 204, 21, 0.16);
+            border-color: #facc15;
+        }
+
+        @keyframes popIn {
+            0% { transform: scale(0.3); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        /* Kazanan Çizgisi (SVG Overlay) */
+        .win-line-svg {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 5;
+        }
+
+        .win-stroke {
+            stroke-linecap: round;
+            stroke-dasharray: 450;
+            stroke-dashoffset: 450;
+            animation: drawLine 0.45s ease-out forwards;
+        }
+
+        @keyframes drawLine {
+            to { stroke-dashoffset: 0; }
+        }
+
+        /* Alt Butonlar */
+        .actions {
+            display: grid;
+            grid-template-columns: 1.4fr 1fr;
+            gap: 10px;
+        }
+
+        .action-btn {
+            padding: 13px 16px;
+            border-radius: 14px;
+            border: none;
+            font-size: 0.95rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: opacity 0.2s, transform 0.15s;
+        }
+
+        .action-btn:active {
+            transform: scale(0.98);
+        }
+
+        .btn-new {
+            background: linear-gradient(135deg, #10b981, #0284c7);
+            color: #fff;
+        }
+
+        .btn-reset {
+            background: rgba(255, 255, 255, 0.1);
+            color: #cbd5e1;
+            border: 1px solid rgba(255, 255, 255, 0.12);
+        }
+
+        /* Konfeti Katmanı */
+        #confetti-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 10;
+        }
+    </style>
+</head>
+<body>
+    <canvas id="confetti-canvas"></canvas>
+
+    <div class="app">
+        <header>
+            <div class="logo">
+                <h1>NEON XOX</h1>
+                <p>Arkadaşınla veya Yapay Zekâya Karşı Oyna</p>
+            </div>
+            <button id="sound-toggle" class="sound-btn" title="Sesi Aç/Kapat">🔊</button>
+        </header>
+
+        <div class="controls-card">
+            <div class="segmented">
+                <button class="seg-btn active" id="mode-ai">🤖 Bilgisayara Karşı</button>
+                <button class="seg-btn" id="mode-pvp">👥 2 Kişi (Yan Yana)</button>
+            </div>
+
+            <div class="segmented" id="difficulty-bar">
+                <button class="seg-btn active" id="diff-easy">😊 Zorluk: Kolay</button>
+                <button class="seg-btn hard" id="diff-hard">🔥 Zorluk: Zor</button>
+            </div>
+        </div>
+
+        <div class="scoreboard">
+            <div class="score-box x-box">
+                <div class="score-label" id="p1-label">SEN (X)</div>
+                <div class="score-val" id="score-x" style="color:#38bdf8">0</div>
+            </div>
+            <div class="score-box d-box">
+                <div class="score-label">BERABERE</div>
+                <div class="score-val" id="score-d" style="color:#cbd5e1">0</div>
+            </div>
+            <div class="score-box o-box">
+                <div class="score-label" id="p2-label">BİLGİSAYAR (O)</div>
+                <div class="score-val" id="score-o" style="color:#f472b6">0</div>
+            </div>
+        </div>
+
+        <div class="status-banner" id="status-banner">Sıra Sende (X)</div>
+
+        <div class="board-wrapper">
+            <div class="board" id="board">
+                <div class="cell" data-index="0"></div>
+                <div class="cell" data-index="1"></div>
+                <div class="cell" data-index="2"></div>
+                <div class="cell" data-index="3"></div>
+                <div class="cell" data-index="4"></div>
+                <div class="cell" data-index="5"></div>
+                <div class="cell" data-index="6"></div>
+                <div class="cell" data-index="7"></div>
+                <div class="cell" data-index="8"></div>
+            </div>
+            <svg class="win-line-svg" id="win-svg" viewBox="0 0 300 300"></svg>
+        </div>
+
+        <div class="actions">
+            <button class="action-btn btn-new" id="new-round-btn">Yeni Tur Başlat</button>
+            <button class="action-btn btn-reset" id="reset-score-btn">Skoru Sıfırla</button>
+        </div>
+    </div>
+
+    <script>
+        const cells = Array.from(document.querySelectorAll(".cell"));
+        const statusBanner = document.getElementById("status-banner");
+        const winSvg = document.getElementById("win-svg");
+        const modeAiBtn = document.getElementById("mode-ai");
+        const modePvpBtn = document.getElementById("mode-pvp");
+        const difficultyBar = document.getElementById("difficulty-bar");
+        const diffEasyBtn = document.getElementById("diff-easy");
+        const diffHardBtn = document.getElementById("diff-hard");
+        const p1Label = document.getElementById("p1-label");
+        const p2Label = document.getElementById("p2-label");
+        const scoreXEl = document.getElementById("score-x");
+        const scoreOEl = document.getElementById("score-o");
+        const scoreDEl = document.getElementById("score-d");
+        const newRoundBtn = document.getElementById("new-round-btn");
+        const resetScoreBtn = document.getElementById("reset-score-btn");
+        const soundToggleBtn = document.getElementById("sound-toggle");
+
+        let boardState = Array(9).fill("");
+        let currentPlayer = "X";
+        let gameActive = true;
+        let vsAI = true;
+        let difficulty = "easy"; // "easy" veya "hard"
+        let aiThinking = false;
+        let soundEnabled = true;
+
+        let scores = { X: 0, O: 0, D: 0 };
+
+        // Kazanan kombinasyonlar ve SVG çizgi koordinatları (300x300 viewBox)
+        const WIN_PATTERNS = [
+            { combo: [0, 1, 2], line: [25, 50, 275, 50] },
+            { combo: [3, 4, 5], line: [25, 150, 275, 150] },
+            { combo: [6, 7, 8], line: [25, 250, 275, 250] },
+            { combo: [0, 3, 6], line: [50, 25, 50, 275] },
+            { combo: [1, 4, 7], line: [150, 25, 150, 275] },
+            { combo: [2, 5, 8], line: [250, 25, 250, 275] },
+            { combo: [0, 4, 8], line: [30, 30, 270, 270] },
+            { combo: [2, 4, 6], line: [270, 30, 30, 270] }
+        ];
+
+        // Dahili Web Audio API Ses Üretici (Harici ses dosyası gerektirmez)
+        let audioCtx = null;
+        function playTone(freq, type, duration, delay = 0) {
+            if (!soundEnabled) return;
+            try {
+                if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                if (audioCtx.state === "suspended") audioCtx.resume();
+
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, audioCtx.currentTime + delay);
+
+                gain.gain.setValueAtTime(0.14, audioCtx.currentTime + delay);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + delay + duration);
+
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+
+                osc.start(audioCtx.currentTime + delay);
+                osc.stop(audioCtx.currentTime + delay + duration);
+            } catch (_) {}
+        }
+
+        function soundMove(player) {
+            if (player === "X") {
+                playTone(520, "sine", 0.12);
+            } else {
+                playTone(390, "triangle", 0.12);
+            }
+        }
+
+        function soundWin() {
+            playTone(523.25, "triangle", 0.15, 0.00); // Do
+            playTone(659.25, "triangle", 0.15, 0.12); // Mi
+            playTone(783.99, "triangle", 0.18, 0.24); // Sol
+            playTone(1046.5, "sine",     0.40, 0.36); // İnce Do
+        }
+
+        function soundLose() {
+            playTone(330, "sawtooth", 0.18, 0.00);
+            playTone(260, "sawtooth", 0.32, 0.16);
+        }
+
+        function soundDraw() {
+            playTone(440, "sine", 0.15, 0.00);
+            playTone(440, "sine", 0.20, 0.18);
+        }
+
+        // Konfeti Efekti
+        const confettiCanvas = document.getElementById("confetti-canvas");
+        const cCtx = confettiCanvas.getContext("2d");
+        let confettiParticles = [];
+
+        function launchConfetti() {
+            confettiCanvas.width = window.innerWidth;
+            confettiCanvas.height = window.innerHeight;
+            confettiParticles = [];
+            const colors = ["#38bdf8", "#f472b6", "#facc15", "#34d399", "#a78bfa"];
+
+            for (let i = 0; i < 90; i++) {
+                confettiParticles.push({
+                    x: confettiCanvas.width / 2,
+                    y: confettiCanvas.height / 2,
+                    vx: (Math.random() - 0.5) * 14,
+                    vy: (Math.random() - 0.7) * 14,
+                    size: Math.random() * 7 + 4,
+                    color: colors[Math.floor(Math.random() * colors.length)],
+                    alpha: 1
+                });
+            }
+            animateConfetti();
+        }
+
+        function animateConfetti() {
+            if (confettiParticles.length === 0) return;
+            cCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+
+            confettiParticles.forEach(p => {
+                p.x += p.vx;
+                p.y += p.vy;
+                p.vy += 0.35; // yerçekimi
+                p.alpha -= 0.015;
+                cCtx.globalAlpha = Math.max(0, p.alpha);
+                cCtx.fillStyle = p.color;
+                cCtx.fillRect(p.x, p.y, p.size, p.size);
+            });
+
+            confettiParticles = confettiParticles.filter(p => p.alpha > 0);
+            if (confettiParticles.length > 0) {
+                requestAnimationFrame(animateConfetti);
+            } else {
+                cCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+            }
+        }
+
+        function updateLabels() {
+            if (vsAI) {
+                p1Label.textContent = "SEN (X)";
+                p2Label.textContent = "BİLGİSAYAR (O)";
+                difficultyBar.classList.remove("hidden");
+            } else {
+                p1Label.textContent = "1. OYUNCU (X)";
+                p2Label.textContent = "2. OYUNCU (O)";
+                difficultyBar.classList.add("hidden");
+            }
+        }
+
+        function updateStatusTurn() {
+            statusBanner.className = "status-banner";
+            if (vsAI) {
+                statusBanner.textContent = currentPlayer === "X" ? "Sıra Sende (X)" : "Bilgisayar Düşünüyor...";
+            } else {
+                statusBanner.textContent = currentPlayer === "X" ? "Sıra: 1. Oyuncu (X)" : "Sıra: 2. Oyuncu (O)";
+            }
+        }
+
+        function drawWinLine(coords, winner) {
+            const color = winner === "X" ? "#38bdf8" : "#f472b6";
+            winSvg.innerHTML = `
+                <line class="win-stroke"
+                    x1="${coords[0]}" y1="${coords[1]}"
+                    x2="${coords[2]}" y2="${coords[3]}"
+                    stroke="${color}" stroke-width="10"
+                    style="filter: drop-shadow(0 0 10px ${color});" />
+            `;
+        }
+
+        function checkResult() {
+            for (const pattern of WIN_PATTERNS) {
+                const [a, b, c] = pattern.combo;
+                if (boardState[a] && boardState[a] === boardState[b] && boardState[a] === boardState[c]) {
+                    const winner = boardState[a];
+                    gameActive = false;
+
+                    cells[a].classList.add("win-cell");
+                    cells[b].classList.add("win-cell");
+                    cells[c].classList.add("win-cell");
+                    drawWinLine(pattern.line, winner);
+
+                    scores[winner]++;
+                    scoreXEl.textContent = scores.X;
+                    scoreOEl.textContent = scores.O;
+
+                    if (vsAI) {
+                        if (winner === "X") {
+                            statusBanner.textContent = "🎉 Kazandın!";
+                            statusBanner.className = "status-banner win";
+                            soundWin();
+                            launchConfetti();
+                        } else {
+                            statusBanner.textContent = "🤖 Bilgisayar Kazandı!";
+                            statusBanner.className = "status-banner lose";
+                            soundLose();
+                        }
+                    } else {
+                        statusBanner.textContent = winner === "X" ? "🎉 1. Oyuncu (X) Kazandı!" : "🎉 2. Oyuncu (O) Kazandı!";
+                        statusBanner.className = "status-banner win";
+                        soundWin();
+                        launchConfetti();
+                    }
+                    return true;
+                }
+            }
+
+            if (!boardState.includes("")) {
+                gameActive = false;
+                scores.D++;
+                scoreDEl.textContent = scores.D;
+                statusBanner.textContent = "🤝 Berabere!";
+                statusBanner.className = "status-banner draw";
+                soundDraw();
+                return true;
+            }
+
+            return false;
+        }
+
+        function placeMark(index, player) {
+            boardState[index] = player;
+            const cell = cells[index];
+            cell.textContent = player;
+            cell.classList.add("taken", player === "X" ? "x-mark" : "o-mark");
+            soundMove(player);
+        }
+
+        // Minimax Algoritması (Zor Mod İçin Yenilmez Yapay Zekâ)
+        function minimax(newBoard, depth, isMaximizing) {
+            for (const p of WIN_PATTERNS) {
+                const [a, b, c] = p.combo;
+                if (newBoard[a] && newBoard[a] === newBoard[b] && newBoard[a] === newBoard[c]) {
+                    return newBoard[a] === "O" ? 10 - depth : depth - 10;
+                }
+            }
+            if (!newBoard.includes("")) return 0;
+
+            if (isMaximizing) {
+                let bestScore = -Infinity;
+                for (let i = 0; i < 9; i++) {
+                    if (newBoard[i] === "") {
+                        newBoard[i] = "O";
+                        const score = minimax(newBoard, depth + 1, false);
+                        newBoard[i] = "";
+                        bestScore = Math.max(score, bestScore);
+                    }
+                }
+                return bestScore;
+            } else {
+                let bestScore = Infinity;
+                for (let i = 0; i < 9; i++) {
+                    if (newBoard[i] === "") {
+                        newBoard[i] = "X";
+                        const score = minimax(newBoard, depth + 1, true);
+                        newBoard[i] = "";
+                        bestScore = Math.min(score, bestScore);
+                    }
+                }
+                return bestScore;
+            }
+        }
+
+        function getBestAIMove() {
+            const emptyIndices = boardState.map((v, i) => v === "" ? i : null).filter(v => v !== null);
+            if (emptyIndices.length === 0) return -1;
+
+            // Kolay Mod: %75 rastgele, %25 basit hamle
+            if (difficulty === "easy") {
+                return emptyIndices[Math.floor(Math.random() * emptyIndices.length)];
+            }
+
+            // Zor Mod: İlk hamlede merkez veya köşe, sonrasında tam Minimax
+            if (emptyIndices.length === 9) return 4;
+
+            let bestScore = -Infinity;
+            let move = emptyIndices[0];
+            for (const idx of emptyIndices) {
+                boardState[idx] = "O";
+                const score = minimax(boardState, 0, false);
+                boardState[idx] = "";
+                if (score > bestScore) {
+                    bestScore = score;
+                    move = idx;
+                }
+            }
+            return move;
+        }
+
+        function triggerAIMove() {
+            if (!gameActive || !vsAI || currentPlayer !== "O") return;
+            aiThinking = true;
+            updateStatusTurn();
+
+            setTimeout(() => {
+                if (!gameActive) {
+                    aiThinking = false;
+                    return;
+                }
+                const moveIdx = getBestAIMove();
+                if (moveIdx !== -1) {
+                    placeMark(moveIdx, "O");
+                    if (!checkResult()) {
+                        currentPlayer = "X";
+                        updateStatusTurn();
+                    }
+                }
+                aiThinking = false;
+            }, 380);
+        }
+
+        cells.forEach(cell => {
+            cell.addEventListener("click", () => {
+                const idx = parseInt(cell.dataset.index, 10);
+                if (!gameActive || aiThinking || boardState[idx] !== "") return;
+
+                placeMark(idx, currentPlayer);
+                if (!checkResult()) {
+                    currentPlayer = currentPlayer === "X" ? "O" : "X";
+                    updateStatusTurn();
+                    if (vsAI && currentPlayer === "O") {
+                        triggerAIMove();
+                    }
+                }
+            });
+        });
+
+        function startNewRound() {
+            boardState = Array(9).fill("");
+            currentPlayer = "X";
+            gameActive = true;
+            aiThinking = false;
+            winSvg.innerHTML = "";
+            cells.forEach(c => {
+                c.textContent = "";
+                c.className = "cell";
+            });
+            updateStatusTurn();
+        }
+
+        modeAiBtn.addEventListener("click", () => {
+            vsAI = true;
+            modeAiBtn.classList.add("active");
+            modePvpBtn.classList.remove("active");
+            updateLabels();
+            startNewRound();
+        });
+
+        modePvpBtn.addEventListener("click", () => {
+            vsAI = false;
+            modePvpBtn.classList.add("active");
+            modeAiBtn.classList.remove("active");
+            updateLabels();
+            startNewRound();
+        });
+
+        diffEasyBtn.addEventListener("click", () => {
+            difficulty = "easy";
+            diffEasyBtn.classList.add("active");
+            diffHardBtn.classList.remove("active");
+            startNewRound();
+        });
+
+        diffHardBtn.addEventListener("click", () => {
+            difficulty = "hard";
+            diffHardBtn.classList.add("active");
+            diffEasyBtn.classList.remove("active");
+            startNewRound();
+        });
+
+        newRoundBtn.addEventListener("click", startNewRound);
+
+        resetScoreBtn.addEventListener("click", () => {
+            scores = { X: 0, O: 0, D: 0 };
+            scoreXEl.textContent = "0";
+            scoreOEl.textContent = "0";
+            scoreDEl.textContent = "0";
+            startNewRound();
+        });
+
+        soundToggleBtn.addEventListener("click", () => {
+            soundEnabled = !soundEnabled;
+            soundToggleBtn.textContent = soundEnabled ? "🔊" : "🔇";
+        });
+
+        updateLabels();
+    </script>
+</body>
+</html>
