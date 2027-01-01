@@ -547,13 +547,16 @@
 
         function drawWinLine(coords, winner) {
             const color = winner === "X" ? "#38bdf8" : "#f472b6";
-            winSvg.innerHTML = `
-                <line class="win-stroke"
-                    x1="${coords[0]}" y1="${coords[1]}"
-                    x2="${coords[2]}" y2="${coords[3]}"
-                    stroke="${color}" stroke-width="10"
-                    style="filter: drop-shadow(0 0 10px ${color});" />
-            `;
+            const line = document.createElementNS("http://www.w3.org/2000/svg", "line");
+            line.setAttribute("class", "win-stroke");
+            line.setAttribute("x1", String(coords[0]));
+            line.setAttribute("y1", String(coords[1]));
+            line.setAttribute("x2", String(coords[2]));
+            line.setAttribute("y2", String(coords[3]));
+            line.setAttribute("stroke", color);
+            line.setAttribute("stroke-width", "10");
+            line.setAttribute("style", `filter: drop-shadow(0 0 10px ${color});`);
+            winSvg.replaceChildren(line);
         }
 
         function checkResult() {
@@ -718,7 +721,7 @@
             currentPlayer = "X";
             gameActive = true;
             aiThinking = false;
-            winSvg.innerHTML = "";
+            winSvg.replaceChildren();
             cells.forEach(c => {
                 c.textContent = "";
                 c.className = "cell";
